@@ -7,15 +7,12 @@ import { Star } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { updateMovieAction } from "@/actions/movie-actions";
+import { formatUserRating, ratingBadgeClass } from "@/lib/rating-tone";
 import type { Movie } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const RATING_OPTIONS: number[] = [];
 for (let i = 0; i <= 20; i++) RATING_OPTIONS.push(i * 0.5);
-
-function formatRating(value: number): string {
-  return value === Math.floor(value) ? String(value) : String(value).replace(".", ",");
-}
 
 interface RatingSectionProps {
   movie: Movie;
@@ -32,7 +29,7 @@ export function RatingSection({ movie }: RatingSectionProps) {
         const updated = await updateMovieAction(movie.id, { userRating: value });
         queryClient.invalidateQueries({ queryKey: ["movies"] });
         router.refresh();
-        toast.success("Nota atribuída", { description: `${updated.title}: ${formatRating(value)}` });
+        toast.success("Nota atribuída", { description: `${updated.title}: ${formatUserRating(value)}` });
       } catch {
         toast.error("Erro ao salvar nota");
       }
@@ -69,11 +66,11 @@ export function RatingSection({ movie }: RatingSectionProps) {
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                 "disabled:pointer-events-none disabled:opacity-50",
                 isSelected
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? ratingBadgeClass(value)
                   : "border-border bg-surface-raised/80 text-muted-foreground hover:border-primary/40 hover:text-foreground"
               )}
             >
-              {formatRating(value)}
+              {formatUserRating(value)}
             </button>
           );
         })}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { Movie, PaginationMeta, Review } from "@/lib/types";
+import type { Movie, PaginationMeta } from "@/lib/types";
 import { WatchedMovieCard } from "@/components/watched-movie-card";
 import { Button } from "@/components/ui/button";
 import { getWatchedMoviesAction } from "@/actions/movie-actions";
@@ -9,21 +9,6 @@ import { getWatchedMoviesAction } from "@/actions/movie-actions";
 interface WatchedPageContentProps {
   movies: Movie[];
   meta: PaginationMeta;
-}
-
-function toCardReview(movie: Movie): Review {
-  const { review, ...movieFields } = movie;
-  if (review) return { ...review, movie: movieFields };
-  return {
-    id: movie.id,
-    text: "",
-    watchedAt: movie.updatedAt,
-    movieId: movie.id,
-    userId: movie.userId,
-    createdAt: movie.createdAt,
-    updatedAt: movie.updatedAt,
-    movie: movieFields,
-  };
 }
 
 export function WatchedPageContent({ movies: initialMovies, meta: initialMeta }: WatchedPageContentProps) {
@@ -62,12 +47,12 @@ export function WatchedPageContent({ movies: initialMovies, meta: initialMeta }:
           </p>
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-6">
           {movies.map((movie, i) => (
             <WatchedMovieCard
               key={movie.id}
-              review={toCardReview(movie)}
-              priority={i < 3}
+              movie={movie}
+              priority={i < 6}
             />
           ))}
         </div>

@@ -30,6 +30,7 @@ import { FavoriteStarButton } from "@/components/favorite-star-button";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { getTmdbPosterUrl } from "@/lib/tmdb-images";
 import { buildMovieDetailHref } from "@/lib/grid-url-state";
+import { formatUserRating, ratingBadgeClass } from "@/lib/rating-tone";
 import type { Movie } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -228,11 +229,12 @@ export function MovieCard({
         )}
 
         {watched && movie.userRating != null && (
-          <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/85 border border-white/20 text-foreground text-xs font-semibold pointer-events-none shadow-md">
-            <Star className="size-3 fill-gold text-gold" />
-            {Number(movie.userRating) === Math.floor(movie.userRating)
-              ? String(movie.userRating)
-              : String(movie.userRating).replace(".", ",")}
+          <div className={cn(
+            "absolute bottom-2 right-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold pointer-events-none shadow-md",
+            ratingBadgeClass(movie.userRating),
+          )}>
+            <Star className="size-3 fill-current" />
+            {formatUserRating(movie.userRating)}
           </div>
         )}
 
