@@ -22,6 +22,7 @@ import { FavoriteStarButton } from "@/components/favorite-star-button";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { getTmdbPosterUrl } from "@/lib/tmdb-images";
 import { buildMovieDetailHref } from "@/lib/grid-url-state";
+import { formatUserRating, ratingBadgeClass } from "@/lib/rating-tone";
 import type { Movie } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -167,9 +168,12 @@ export function ListRankedRow({
             </span>
           )}
           {movie.watched && movie.userRating != null && (
-            <span className="inline-flex items-center gap-1">
-              <Star className="size-3 fill-gold text-gold" />
-              {String(movie.userRating).replace(".", ",")}
+            <span className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.65rem] font-semibold",
+              ratingBadgeClass(movie.userRating),
+            )}>
+              <Star className="size-3 fill-current" />
+              {formatUserRating(movie.userRating)}
             </span>
           )}
         </div>

@@ -156,7 +156,7 @@ export async function backfillGenresAction() {
   return { updated: totalUpdated, remaining };
 }
 
-const WATCHED_PAGE_SIZE = 20;
+const WATCHED_PAGE_SIZE = 24;
 
 export async function getWatchedMoviesAction(page = 1) {
   const token = await getToken();
