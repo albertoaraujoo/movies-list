@@ -1,16 +1,17 @@
 import { auth } from "@/auth";
-import { getMovies } from "@/lib/api";
+import { getWatchedMoviesAction } from "@/actions/movie-actions";
 import { WatchedPageContent } from "@/components/watched-page-content";
+
+const EMPTY_META = { total: 0, page: 1, limit: 20, totalPages: 0 };
 
 export default async function WatchedPage() {
   const session = await auth();
   if (!session?.accessToken) return null;
 
-  const response = await getMovies({ watched: true, limit: 100 }, session.accessToken).catch(
-    () => ({ data: [], meta: { total: 0, page: 1, limit: 100, totalPages: 0 } })
-  );
+  const response = await getWatchedMoviesAction(1).catch(() => ({
+    data: [],
+    meta: EMPTY_META,
+  }));
 
-  const movies = response.data;
-
-  return <WatchedPageContent movies={movies} />;
+  return <WatchedPageContent movies={response.data} meta={response.meta} />;
 }

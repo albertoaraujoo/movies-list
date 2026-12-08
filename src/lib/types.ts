@@ -173,6 +173,10 @@ export interface ActivityLog {
 export interface ActivityResponse {
   mine: ActivityLog[];
   following: ActivityLog[];
+  meta: {
+    mine: PaginationMeta;
+    following: PaginationMeta;
+  };
 }
 
 // Onde assistir (JustWatch / TMDB)

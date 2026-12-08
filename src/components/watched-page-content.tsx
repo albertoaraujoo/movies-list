@@ -1,13 +1,48 @@
 "use client";
 
-import type { Movie } from "@/lib/types";
+import { useState, useTransition } from "react";
+import type { Movie, PaginationMeta } from "@/lib/types";
 import { WatchedMovieCard } from "@/components/watched-movie-card";
+import { Button } from "@/components/ui/button";
+import { getWatchedMoviesAction } from "@/actions/movie-actions";
 
 interface WatchedPageContentProps {
   movies: Movie[];
+  meta: PaginationMeta;
 }
 
-export function WatchedPageContent({ movies }: WatchedPageContentProps) {
+function toCardReview(movie: Movie) {
+  return (
+    movie.review ?? {
+      id: movie.id,
+      text: "",
+      watchedAt: movie.updatedAt,
+      movieId: movie.id,
+      userId: movie.userId,
+      createdAt: movie.createdAt,
+      updatedAt: movie.updatedAt,
+      movie,
+    }
+  );
+}
+
+export function WatchedPageContent({ movies: initialMovies, meta: initialMeta }: WatchedPageContentProps) {
+  const [movies, setMovies] = useState(initialMovies);
+  const [meta, setMeta] = useState(initialMeta);
+  const [isPending, startTransition] = useTransition();
+  const hasMore = movies.length < meta.total;
+
+  function loadMore() {
+    startTransition(async () => {
+      const next = await getWatchedMoviesAction(meta.page + 1);
+      setMovies((current) => {
+        const seen = new Set(current.map((movie) => movie.id));
+        return [...current, ...next.data.filter((movie) => !seen.has(movie.id))];
+      });
+      setMeta(next.meta);
+    });
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -15,7 +50,8 @@ export function WatchedPageContent({ movies }: WatchedPageContentProps) {
           Filmes Assistidos
         </h1>
         <p className="font-sans text-sm text-muted-foreground mt-1">
-          {movies.length} {movies.length === 1 ? "filme assistido" : "filmes assistidos"}
+          {movies.length} de {meta.total}{" "}
+          {meta.total === 1 ? "filme assistido" : "filmes assistidos"}
         </p>
       </div>
 
@@ -30,21 +66,18 @@ export function WatchedPageContent({ movies }: WatchedPageContentProps) {
           {movies.map((movie, i) => (
             <WatchedMovieCard
               key={movie.id}
-              review={
-                movie.review ?? {
-                  id: movie.id,
-                  text: "",
-                  watchedAt: movie.updatedAt,
-                  movieId: movie.id,
-                  userId: movie.userId,
-                  createdAt: movie.createdAt,
-                  updatedAt: movie.updatedAt,
-                  movie,
-                }
-              }
+              review={toCardReview(movie)}
               priority={i < 3}
             />
           ))}
+        </div>
+      )}
+
+      {hasMore && (
+        <div className="flex justify-center">
+          <Button variant="outline" disabled={isPending} onClick={loadMore}>
+            {isPending ? "Carregando..." : "Carregar mais"}
+          </Button>
         </div>
       )}
     </div>

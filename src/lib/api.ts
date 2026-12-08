@@ -705,8 +705,18 @@ export async function reorderList(listId: string, movieIds: string[], token: str
 
 // ─── Activity ────────────────────────────────────────────────────────────────
 
-export async function getActivity(token: string, scope = "all"): Promise<ActivityResponse> {
-  return apiFetch<ActivityResponse>(`/activity?scope=${scope}`, {
+export async function getActivity(
+  token: string,
+  scope = "all",
+  page = 1,
+  limit = 20
+): Promise<ActivityResponse> {
+  const params = new URLSearchParams({
+    scope,
+    page: String(page),
+    limit: String(limit),
+  });
+  return apiFetch<ActivityResponse>(`/activity?${params.toString()}`, {
     token,
     cache: "no-store",
   } as RequestInit & { token: string });

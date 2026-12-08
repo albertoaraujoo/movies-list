@@ -124,7 +124,7 @@ export async function deduplicateListAction(listId: string) {
   return result;
 }
 
-export async function getActivityAction(scope = "all") {
+export async function getActivityAction(scope = "all", page = 1, limit = 20) {
   const token = await getToken();
-  return getActivity(token, scope);
+  return getActivity(token, scope, page, limit);
 }
