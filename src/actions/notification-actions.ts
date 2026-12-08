@@ -6,6 +6,8 @@ import {
   followUser,
   getNotifications,
   getUnreadNotificationsCount,
+  dismissNotification,
+  dismissReadNotifications,
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "@/lib/api";
@@ -35,6 +37,18 @@ export async function markNotificationAsReadAction(id: string) {
 export async function markAllNotificationsAsReadAction() {
   const token = await getToken();
   await markAllNotificationsAsRead(token);
+  revalidatePath("/notifications");
+}
+
+export async function dismissNotificationAction(id: string) {
+  const token = await getToken();
+  await dismissNotification(id, token);
+  revalidatePath("/notifications");
+}
+
+export async function dismissReadNotificationsAction() {
+  const token = await getToken();
+  await dismissReadNotifications(token);
   revalidatePath("/notifications");
 }
 

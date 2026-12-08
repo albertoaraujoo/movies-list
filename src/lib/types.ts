@@ -23,6 +23,15 @@ export interface UserProfile extends User {
   nameEditedAt?: string | null;
   canChangeUsername?: boolean;
   daysUntilUsernameChange?: number;
+  favoriteGenres: string[];
+  featuredMovies: FeaturedMovie[];
+}
+
+export interface FeaturedMovie {
+  id: string;
+  title: string;
+  posterPath: string | null;
+  year: number | null;
 }
 
 export interface PublicUserProfile {
@@ -39,6 +48,8 @@ export interface PublicUserProfile {
   isFollowing?: boolean;
   followsYou?: boolean;
   isMutual?: boolean;
+  favoriteGenres: string[];
+  featuredMovies: FeaturedMovie[];
 }
 
 export interface FollowUser {
@@ -247,6 +258,11 @@ export interface CreateMoviePayload {
   year?: number;
   watched?: boolean;
   listIds?: string[];
+}
+
+export interface BulkCreateMoviesResult {
+  added: Movie[];
+  skipped: { title: string; reason: string }[];
 }
 
 export interface BulkCreateMoviesPayload {

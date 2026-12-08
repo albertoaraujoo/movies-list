@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { NotificationItem } from "@/lib/types";
 import { NotificationItemCard } from "@/components/notifications/notification-item-card";
 import {
+  dismissReadNotificationsAction,
   getNotificationsAction,
   markAllNotificationsAsReadAction,
 } from "@/actions/notification-actions";
@@ -71,17 +72,37 @@ export function NotificationsContent({
             Veja quem interagiu com você
           </p>
         </div>
-        {hasUnread && (
+        <div className="flex flex-wrap gap-2">
+          {hasUnread && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isPending}
+              onClick={handleMarkAllRead}
+              className="shrink-0"
+            >
+              Marcar todas como lidas
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
             disabled={isPending}
-            onClick={handleMarkAllRead}
-            className="shrink-0"
+            onClick={() => {
+              startTransition(async () => {
+                try {
+                  await dismissReadNotificationsAction();
+                  await refresh();
+                  toast.success("Notificações lidas removidas");
+                } catch {
+                  toast.error("Erro ao limpar notificações");
+                }
+              });
+            }}
           >
-            Marcar todas como lidas
+            Limpar lidas
           </Button>
-        )}
+        </div>
       </div>
 
       {notifications.length === 0 ? (

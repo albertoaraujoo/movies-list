@@ -22,7 +22,7 @@ export default function DashboardPage() {
       </Suspense>
 
       {/* Ações visíveis imediatamente */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3 flex-wrap">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <DrawButton />
         <AddMovieDialog />
         <CreateListDialog />

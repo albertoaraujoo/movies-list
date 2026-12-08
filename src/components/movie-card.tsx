@@ -27,6 +27,7 @@ import {
 import { deleteMovieAction, markWatchedAction } from "@/actions/movie-actions";
 import { removeMovieFromListAction } from "@/actions/list-actions";
 import { FavoriteStarButton } from "@/components/favorite-star-button";
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { getTmdbPosterUrl } from "@/lib/tmdb-images";
 import { buildMovieDetailHref } from "@/lib/grid-url-state";
 import type { Movie } from "@/lib/types";
@@ -66,6 +67,7 @@ export function MovieCard({
   const [isPending, startTransition] = useTransition();
   const [isFavorite, setIsFavorite] = useState(Boolean(movie.isFavorite));
   const [watched, setWatched] = useState(Boolean(movie.watched));
+  const [confirmAction, setConfirmAction] = useState<"delete" | "remove" | null>(null);
 
   useEffect(() => {
     setIsFavorite(Boolean(movie.isFavorite));
@@ -119,6 +121,7 @@ export function MovieCard({
   const movieHref = buildMovieDetailHref(movie.id, returnPath);
 
   return (
+    <>
     <motion.div
       layout
       layoutId={`movie-${movie.id}`}
@@ -334,14 +337,14 @@ export function MovieCard({
                 <DropdownMenuSeparator />
                 {listId ? (
                   <DropdownMenuItem
-                    onClick={handleRemoveFromList}
+                    onClick={() => setConfirmAction("remove")}
                     className="text-destructive focus:text-destructive"
                   >
                     <Trash2 className="size-4" /> Remover da lista
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem
-                    onClick={handleDelete}
+                    onClick={() => setConfirmAction("delete")}
                     className="text-destructive focus:text-destructive"
                   >
                     <Trash2 className="size-4" /> Remover
@@ -364,5 +367,25 @@ export function MovieCard({
         )}
       </div>
     </motion.div>
+    <ConfirmActionDialog
+      open={confirmAction !== null}
+      title={confirmAction === "delete" ? "Remover filme?" : "Remover da lista?"}
+      description={
+        confirmAction === "delete"
+          ? `${movie.title} será apagado da sua biblioteca.`
+          : `${movie.title} será removido desta lista. O filme continua na sua biblioteca.`
+      }
+      confirmLabel="Remover"
+      pending={isPending}
+      onOpenChange={(open) => {
+        if (!open) setConfirmAction(null);
+      }}
+      onConfirm={() => {
+        if (confirmAction === "delete") handleDelete();
+        if (confirmAction === "remove") handleRemoveFromList();
+        setConfirmAction(null);
+      }}
+    />
+    </>
   );
 }

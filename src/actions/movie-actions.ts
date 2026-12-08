@@ -59,6 +59,8 @@ export async function markWatchedAction(id: string, watched: boolean) {
   revalidatePath("/dashboard");
   revalidatePath("/drawn");
   revalidatePath("/lists");
+  revalidatePath("/activity");
+  revalidatePath("/watched");
   revalidatePath(`/movies/${id}`);
   return movie;
 }

@@ -88,22 +88,31 @@ export async function reorderListAction(listId: string, movieIds: string[]) {
 
 export async function addMoviesToListsAction(movieIds: string[], listIds: string[]) {
   const token = await getToken();
+  let added = 0;
+  const skipped: string[] = [];
+
   for (const movieId of movieIds) {
+    let placed = false;
     for (const listId of listIds) {
       try {
         await addMovieToList(listId, movieId, token);
+        placed = true;
+        added += 1;
       } catch (err) {
         const message = err instanceof Error ? err.message : "";
         if (message.includes("já está")) continue;
         throw err;
       }
     }
+    if (!placed) skipped.push(movieId);
   }
+
   for (const listId of listIds) {
     revalidatePath(`/lists/${listId}`);
   }
   revalidatePath("/dashboard");
   revalidatePath("/profile");
+  return { added, skippedCount: skipped.length };
 }
 
 export async function deduplicateListAction(listId: string) {

@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import {
   checkUsername,
   followUser,
+  getMovies,
   getFollowers,
   getFollowing,
   getPublicProfile,
@@ -44,6 +45,8 @@ export async function updateProfileAction(payload: {
   name?: string;
   username?: string;
   bio?: string;
+  favoriteGenres?: string[];
+  featuredMovieIds?: string[];
 }) {
   const token = await getToken();
   const profile = await updateProfile(payload, token);
@@ -92,6 +95,17 @@ export async function getFollowersAction(userId: string, page = 1, limit = 20) {
 export async function getFollowingAction(userId: string, page = 1, limit = 20) {
   const token = await getToken();
   return getFollowing(userId, token, page, limit);
+}
+
+export async function searchMyMoviesAction(search: string) {
+  const token = await getToken();
+  const result = await getMovies({ search, limit: 8, page: 1 }, token);
+  return result.data.map((movie) => ({
+    id: movie.id,
+    title: movie.title,
+    year: movie.year ?? null,
+    posterPath: movie.posterPath ?? null,
+  }));
 }
 
 export async function searchUsersAction(query: string, limit = 10) {

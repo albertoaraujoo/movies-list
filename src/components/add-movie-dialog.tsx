@@ -195,7 +195,8 @@ export function AddMovieDialog({
 
     startTransition(async () => {
       try {
-        let createdCount = 0;
+        let addedCount = 0;
+        const skippedTitles: string[] = [];
 
         if (newMovies.length > 0) {
           const movies: CreateMoviePayload[] = newMovies.map((q) => ({
@@ -203,20 +204,48 @@ export function AddMovieDialog({
             tmdbId: q.tmdbId,
             year: q.year,
           }));
-          const created = await bulkCreateMoviesAction({
+          const result = await bulkCreateMoviesAction({
             movies,
             listIds: targetListIds,
           });
-          createdCount += created.length;
-          if (created[0]) onAdded?.(created[0]);
+          addedCount += result.added.length;
+          skippedTitles.push(...result.skipped.map((item) => item.title));
+          if (result.added[0]) onAdded?.(result.added[0]);
         }
 
         if (existingMovieIds.length > 0) {
-          await addMoviesToListsAction(existingMovieIds, targetListIds);
-          createdCount += existingMovieIds.length;
+          const placed = await addMoviesToListsAction(existingMovieIds, targetListIds);
+          addedCount += placed.added;
+          if (placed.skippedCount > 0) {
+            const skippedExisting = queue
+              .filter((item) => item.movieId && existingMovieIds.includes(item.movieId))
+              .slice(0, placed.skippedCount)
+              .map((item) => item.title);
+            skippedTitles.push(...skippedExisting);
+          }
         }
 
-        toast.success(`${createdCount} filme(s) adicionado(s)!`, { icon: "🎬" });
+        if (addedCount === 0 && skippedTitles.length > 0) {
+          toast.error(
+            skippedTitles.length === 1
+              ? `${skippedTitles[0]} já está na lista`
+              : `${skippedTitles.length} filmes já estão na lista`
+          );
+        } else if (skippedTitles.length > 0) {
+          toast.success(`${addedCount} filme(s) adicionado(s)`, { icon: "🎬" });
+          toast.warning(
+            skippedTitles.length === 1
+              ? `${skippedTitles[0]} já estava na lista`
+              : `${skippedTitles.length} filmes já estavam na lista`
+          );
+        } else {
+          toast.success(
+            addedCount === 1
+              ? "1 filme adicionado"
+              : `${addedCount} filmes adicionados`,
+            { icon: "🎬" }
+          );
+        }
         queryClient.invalidateQueries({ queryKey: ["movies"] });
         queryClient.invalidateQueries({ queryKey: ["lists"] });
         router.refresh();
@@ -234,7 +263,7 @@ export function AddMovieDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button className="flex items-center gap-2 bg-primary text-primary-foreground hover:brightness-110">
+          <Button className="flex h-11 w-full items-center justify-center gap-2 bg-primary text-primary-foreground hover:brightness-110">
             <Plus className="size-4" />
             <span>Adicionar Filme</span>
           </Button>

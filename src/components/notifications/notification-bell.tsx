@@ -14,6 +14,7 @@ import { NotificationItemCard } from "@/components/notifications/notification-it
 import {
   getNotificationsAction,
   getUnreadNotificationsCountAction,
+  markAllNotificationsAsReadAction,
 } from "@/actions/notification-actions";
 import type { NotificationItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -63,10 +64,20 @@ export function NotificationBell() {
   }, [refreshCount]);
 
   useEffect(() => {
-    if (open) {
-      loadPreview();
-      refreshCount();
-    }
+    if (!open) return;
+    let cancelled = false;
+    (async () => {
+      await loadPreview();
+      try {
+        await markAllNotificationsAsReadAction();
+        if (!cancelled) setUnreadCount(0);
+      } catch {
+        if (!cancelled) refreshCount();
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [open, loadPreview, refreshCount]);
 
   const displayCount = unreadCount > 99 ? "99+" : String(unreadCount);
