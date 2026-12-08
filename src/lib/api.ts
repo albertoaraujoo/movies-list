@@ -2,6 +2,7 @@ import type {
   ActivityResponse,
   ApiResponse,
   BulkCreateMoviesPayload,
+  BulkCreateMoviesResult,
   CreateListPayload,
   CreateMoviePayload,
   UpdateListPayload,
@@ -425,13 +426,23 @@ export async function backfillGenres(
 export async function bulkCreateMovies(
   payload: BulkCreateMoviesPayload,
   token: string
-): Promise<Movie[]> {
-  const raw = await apiFetch<Record<string, unknown>[]>("/movies/bulk", {
+): Promise<BulkCreateMoviesResult> {
+  const raw = await apiFetch<
+    Record<string, unknown>[] | { added?: Record<string, unknown>[]; skipped?: { title: string; reason: string }[] }
+  >("/movies/bulk", {
     method: "POST",
     body: JSON.stringify(payload),
     token,
   } as RequestInit & { token: string });
-  return (raw ?? []).map((m) => normalizeMovie(m));
+
+  if (Array.isArray(raw)) {
+    return { added: raw.map((movie) => normalizeMovie(movie)), skipped: [] };
+  }
+
+  return {
+    added: (raw.added ?? []).map((movie) => normalizeMovie(movie)),
+    skipped: raw.skipped ?? [],
+  };
 }
 
 // ─── Users ───────────────────────────────────────────────────────────────────
@@ -456,7 +467,13 @@ export async function updateUsername(username: string, token: string) {
 }
 
 export async function updateProfile(
-  payload: { name?: string; username?: string; bio?: string },
+  payload: {
+    name?: string;
+    username?: string;
+    bio?: string;
+    favoriteGenres?: string[];
+    featuredMovieIds?: string[];
+  },
   token: string
 ) {
   return apiFetch<UserProfile>("/users/profile", {
@@ -688,8 +705,33 @@ export async function reorderList(listId: string, movieIds: string[], token: str
 
 // ─── Activity ────────────────────────────────────────────────────────────────
 
-export async function getActivity(token: string, scope = "all"): Promise<ActivityResponse> {
-  return apiFetch<ActivityResponse>(`/activity?scope=${scope}`, {
+export async function getActivity(
+  token: string,
+  scope = "all",
+  page = 1,
+  limit = 20
+): Promise<ActivityResponse> {
+  const params = new URLSearchParams({
+    scope,
+    page: String(page),
+    limit: String(limit),
+  });
+  return apiFetch<ActivityResponse>(`/activity?${params.toString()}`, {
+    token,
+    cache: "no-store",
+  } as RequestInit & { token: string });
+}
+
+export async function dismissNotification(id: string, token: string): Promise<void> {
+  return apiFetch<void>(`/notifications/${id}`, {
+    method: "DELETE",
+    token,
+  } as RequestInit & { token: string });
+}
+
+export async function dismissReadNotifications(token: string): Promise<void> {
+  return apiFetch<void>("/notifications/read", {
+    method: "DELETE",
     token,
   } as RequestInit & { token: string });
 }

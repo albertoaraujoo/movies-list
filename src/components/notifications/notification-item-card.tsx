@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useTransition } from "react";
-import { UserPlus, User } from "lucide-react";
+import { UserPlus, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatRelativeTime } from "@/lib/format-relative-time";
@@ -11,6 +11,7 @@ import type { NotificationItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
   followUserFromNotificationAction,
+  dismissNotificationAction,
   markNotificationAsReadAction,
 } from "@/actions/notification-actions";
 
@@ -37,6 +38,19 @@ export function NotificationItemCard({ notification, compact, onUpdate }: Notifi
         onUpdate?.();
       } catch {
         toast.error("Erro ao marcar notificação");
+      }
+    });
+  }
+
+  function handleDismiss(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    startTransition(async () => {
+      try {
+        await dismissNotificationAction(notification.id);
+        onUpdate?.();
+      } catch {
+        toast.error("Erro ao dispensar notificação");
       }
     });
   }
@@ -99,6 +113,17 @@ export function NotificationItemCard({ notification, compact, onUpdate }: Notifi
         </p>
       </div>
 
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        disabled={isPending}
+        aria-label="Dispensar notificação"
+        onClick={handleDismiss}
+        className="shrink-0"
+      >
+        <X className="size-4" />
+      </Button>
       {showFollowBack && (
         <Button
           size="sm"

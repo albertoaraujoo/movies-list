@@ -47,10 +47,10 @@ export function WatchedMovieCard({ review, priority, returnPath = "/watched" }: 
       className="rounded-2xl border border-border bg-surface-raised/60 overflow-hidden"
       data-slot="watched-movie-card"
     >
-      <div className="flex flex-col sm:flex-row">
+      <div className="flex flex-row">
         <Link
           href={movieHref}
-          className="relative shrink-0 w-full sm:w-36 aspect-[2/3] sm:aspect-auto sm:h-auto overflow-hidden group"
+          className="relative h-36 w-24 shrink-0 overflow-hidden sm:h-auto sm:w-36 group"
         >
           {movie.posterPath ? (
             <Image
@@ -69,7 +69,7 @@ export function WatchedMovieCard({ review, priority, returnPath = "/watched" }: 
           )}
         </Link>
 
-        <div className="flex-1 p-4 sm:p-5 space-y-3 min-w-0">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-3 sm:p-5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <Link
@@ -126,7 +126,7 @@ export function WatchedMovieCard({ review, priority, returnPath = "/watched" }: 
               <p className="font-sans text-xs uppercase tracking-wider text-muted-foreground mb-1">
                 Review
               </p>
-              <p className="font-sans text-sm text-foreground/90 leading-relaxed line-clamp-4">
+              <p className="font-sans text-sm text-foreground/90 leading-relaxed line-clamp-2 sm:line-clamp-4">
                 {review.text}
               </p>
               <div className="flex items-center gap-3 mt-3 pt-3 border-t border-white/6">

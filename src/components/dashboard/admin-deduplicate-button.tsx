@@ -26,7 +26,7 @@ export function AdminDeduplicateButton() {
     <Button
       variant="outline"
       size="sm"
-      className="gap-1.5 border-border"
+      className="h-11 w-full justify-center gap-1.5 border-border"
       disabled={isDeduplicating}
       onClick={() => {
         startDeduplicateTransition(async () => {

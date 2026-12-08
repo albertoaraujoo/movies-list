@@ -4,8 +4,10 @@ import { useEffect, useState, useTransition } from "react";
 import { useSession } from "next-auth/react";
 import { AtSign, CheckCircle2, Loader2, User2, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { updateProfileAction } from "@/actions/user-actions";
+import { searchMyMoviesAction, updateProfileAction } from "@/actions/user-actions";
 import { checkUsername } from "@/lib/api";
+import { TMDB_MOVIE_GENRES } from "@/lib/movie-genres";
+import type { FeaturedMovie } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { UserProfile } from "@/lib/types";
@@ -21,6 +23,10 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
   const [name, setName] = useState(profile.name);
   const [username, setUsername] = useState(profile.username ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
+  const [genres, setGenres] = useState<string[]>(profile.favoriteGenres ?? []);
+  const [featured, setFeatured] = useState<FeaturedMovie[]>(profile.featuredMovies ?? []);
+  const [movieQuery, setMovieQuery] = useState("");
+  const [movieResults, setMovieResults] = useState<FeaturedMovie[]>([]);
   const [checking, setChecking] = useState(false);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
@@ -31,12 +37,19 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
     username.trim().toLowerCase() !== (profile.username ?? "").toLowerCase();
   const nameChanged = name.trim() !== profile.name;
   const bioChanged = bio.trim() !== (profile.bio ?? "").trim();
+  const genresChanged =
+    genres.join("|") !== (profile.favoriteGenres ?? []).join("|");
+  const featuredChanged =
+    featured.map((movie) => movie.id).join("|") !==
+    (profile.featuredMovies ?? []).map((movie) => movie.id).join("|");
 
   useEffect(() => {
     setName(profile.name);
     setUsername(profile.username ?? "");
     setBio(profile.bio ?? "");
-  }, [profile.name, profile.username, profile.bio]);
+    setGenres(profile.favoriteGenres ?? []);
+    setFeatured(profile.featuredMovies ?? []);
+  }, [profile.name, profile.username, profile.bio, profile.favoriteGenres, profile.featuredMovies]);
 
   useEffect(() => {
     if (!usernameChanged || username.length < 3) {
@@ -62,6 +75,23 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
     return () => clearTimeout(timer);
   }, [username, usernameChanged, session?.accessToken]);
 
+  useEffect(() => {
+    const query = movieQuery.trim();
+    if (query.length < 2) {
+      setMovieResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const movies = await searchMyMoviesAction(query);
+        setMovieResults(movies.filter((movie) => !featured.some((item) => item.id === movie.id)));
+      } catch {
+        setMovieResults([]);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [movieQuery, featured]);
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
@@ -85,7 +115,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
       }
     }
 
-    if (!nameChanged && !usernameChanged && !bioChanged) {
+    if (!nameChanged && !usernameChanged && !bioChanged && !genresChanged && !featuredChanged) {
       toast.info("Nenhuma alteração para salvar");
       return;
     }
@@ -96,6 +126,8 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
           ...(nameChanged && { name: name.trim() }),
           ...(usernameChanged && { username: username.trim() }),
           ...(bioChanged && { bio: bio.trim() }),
+          ...(genresChanged && { favoriteGenres: genres }),
+          ...(featuredChanged && { featuredMovieIds: featured.map((movie) => movie.id) }),
         });
 
         await update({
@@ -225,12 +257,92 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
         </p>
       </div>
 
+      <div className="space-y-2">
+        <p className="font-sans text-sm text-muted-foreground">Gêneros preferidos ({genres.length}/5)</p>
+        <div className="flex flex-wrap gap-2">
+          {TMDB_MOVIE_GENRES.map((genre) => {
+            const selected = genres.includes(genre);
+            return (
+              <button
+                key={genre}
+                type="button"
+                onClick={() => {
+                  setGenres((current) => {
+                    if (current.includes(genre)) return current.filter((item) => item !== genre);
+                    if (current.length >= 5) {
+                      toast.error("Escolha no máximo 5 gêneros");
+                      return current;
+                    }
+                    return [...current, genre];
+                  });
+                }}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 font-sans text-xs",
+                  selected
+                    ? "border-gold/40 bg-gold/15 text-gold"
+                    : "border-border text-muted-foreground"
+                )}
+              >
+                {genre}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <p className="font-sans text-sm text-muted-foreground">Filmes em destaque ({featured.length}/4)</p>
+        <Input
+          value={movieQuery}
+          onChange={(event) => setMovieQuery(event.target.value)}
+          placeholder="Buscar um filme da sua biblioteca"
+          className="border-border bg-neutral-950"
+        />
+        {movieResults.length > 0 && (
+          <div className="space-y-1 rounded-xl border border-border bg-neutral-950 p-2">
+            {movieResults.map((movie) => (
+              <button
+                key={movie.id}
+                type="button"
+                className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left font-sans text-sm hover:bg-white/5"
+                onClick={() => {
+                  if (featured.length >= 4) {
+                    toast.error("Escolha no máximo 4 filmes");
+                    return;
+                  }
+                  setFeatured((current) => [...current, movie]);
+                  setMovieQuery("");
+                  setMovieResults([]);
+                }}
+              >
+                <span>{movie.title}</span>
+                {movie.year && <span className="text-xs text-muted-foreground">{movie.year}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {featured.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {featured.map((movie) => (
+              <button
+                key={movie.id}
+                type="button"
+                onClick={() => setFeatured((current) => current.filter((item) => item.id !== movie.id))}
+                className="rounded-full border border-border px-2.5 py-1 font-sans text-xs"
+              >
+                {movie.title} ×
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
       <Button
         type="submit"
         disabled={
           isPending ||
           checking ||
-          (!nameChanged && !usernameChanged && !bioChanged) ||
+          (!nameChanged && !usernameChanged && !bioChanged && !genresChanged && !featuredChanged) ||
           (usernameChanged && (!canChangeUsername || !available))
         }
         className="gap-2"

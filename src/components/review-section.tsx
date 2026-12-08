@@ -127,7 +127,7 @@ export function ReviewSection({
             rows={4}
             maxLength={5000}
             className={cn(
-              "w-full rounded-xl border border-border bg-surface-raised/50 px-4 py-3",
+              "w-full rounded-xl border border-white/10 bg-[#0D0E12] px-4 py-3",
               "font-sans text-sm text-foreground placeholder:text-muted-foreground",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 resize-y min-h-[100px]"
             )}
@@ -146,7 +146,7 @@ export function ReviewSection({
         </div>
       ) : review ? (
         <div className="space-y-3">
-          <div className="rounded-xl border border-white/6 bg-black/20 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#0D0E12] p-4">
             <p className="font-sans text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
               {review.text}
             </p>

@@ -29,6 +29,7 @@ import {
   type WatchedFilterParam,
 } from "@/lib/grid-url-state";
 import { ALL_GENRES_VALUE, TMDB_MOVIE_GENRES } from "@/lib/movie-genres";
+import { getVisiblePages } from "@/lib/pagination";
 import type { Movie, GetMoviesParams, GetMoviesResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -72,12 +73,29 @@ function MovieGridInner({ initialData: initialDataFromServer, listId }: MovieGri
   const [debouncedDirector, setDebouncedDirector] = useState(urlState.director);
   const [showFilters, setShowFilters] = useState(false);
   const backfillStartedRef = useRef(false);
+  const listTopRef = useRef<HTMLDivElement>(null);
+  const skipInitialScrollRef = useRef(true);
+  const selectedGenres = genreFilter
+    .split(",")
+    .map((genre) => genre.trim())
+    .filter(Boolean);
 
   const returnPath = buildReturnPath(pathname, searchParams);
 
   useEffect(() => {
     backfillStartedRef.current = false;
   }, [genreFilter]);
+
+  useEffect(() => {
+    if (skipInitialScrollRef.current) {
+      skipInitialScrollRef.current = false;
+      return;
+    }
+    const node = listTopRef.current;
+    if (!node) return;
+    const top = node.getBoundingClientRect().top + window.scrollY - 80;
+    window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+  }, [page]);
 
   useEffect(() => {
     const parsed = parseGridUrlState(searchParams);
@@ -199,8 +217,8 @@ function MovieGridInner({ initialData: initialDataFromServer, listId }: MovieGri
 
   const movies = data?.data ?? [];
   const totalPages = data?.meta?.totalPages ?? 1;
-  const showPagination = totalPages > 1;
   const displayCount = data?.meta?.total ?? 0;
+  const showPagination = displayCount > 0 && totalPages >= 1;
 
   useEffect(() => {
     if (!genreFilter || !session?.accessToken || isLoading || isFetching) return;
@@ -259,7 +277,7 @@ function MovieGridInner({ initialData: initialDataFromServer, listId }: MovieGri
   const hasActiveFilters = hasFiltersInUrl;
 
   return (
-    <div className="space-y-6">
+    <div ref={listTopRef} className="scroll-mt-24 space-y-6">
       <div className="space-y-3">
         <div className="flex gap-2">
           <div className="relative flex-1">
@@ -333,9 +351,14 @@ function MovieGridInner({ initialData: initialDataFromServer, listId }: MovieGri
                   <label className="font-sans text-xs text-muted-foreground">Gênero</label>
                   <Select
                     value={genreFilter || ALL_GENRES_VALUE}
-                    onValueChange={(value) =>
-                      setGenreFilter(value === ALL_GENRES_VALUE ? "" : value)
-                    }
+                    onValueChange={(value) => {
+                      if (value === ALL_GENRES_VALUE) {
+                        setGenreFilter("");
+                        return;
+                      }
+                      if (selectedGenres.includes(value)) return;
+                      setGenreFilter([...selectedGenres, value].slice(0, 5).join(","));
+                    }}
                   >
                     <SelectTrigger className="w-full h-9 rounded-xl glass border-border bg-transparent text-sm">
                       <SelectValue placeholder="Todos os gêneros" />
@@ -361,6 +384,24 @@ function MovieGridInner({ initialData: initialDataFromServer, listId }: MovieGri
               {displayCount} {displayCount === 1 ? "filme" : "filmes"}
             </span>
           )}
+          {selectedGenres.map((genre) => (
+            <Badge
+              key={genre}
+              variant="secondary"
+              className="flex items-center gap-1 border-gold/30 bg-gold/10 text-gold"
+            >
+              {genre}
+              <button
+                type="button"
+                aria-label={`Remover filtro ${genre}`}
+                onClick={() =>
+                  setGenreFilter(selectedGenres.filter((item) => item !== genre).join(","))
+                }
+              >
+                <X className="size-3" />
+              </button>
+            </Badge>
+          ))}
           {hasActiveFilters && (
             <Badge
               variant="secondary"
@@ -383,8 +424,7 @@ function MovieGridInner({ initialData: initialDataFromServer, listId }: MovieGri
           page={page}
           totalPages={totalPages}
           isPending={isPending}
-          onPrevious={() => updatePage(Math.max(1, page - 1))}
-          onNext={() => updatePage(Math.min(totalPages, page + 1))}
+          onPage={updatePage}
         />
       )}
 
@@ -435,8 +475,7 @@ function MovieGridInner({ initialData: initialDataFromServer, listId }: MovieGri
           page={page}
           totalPages={totalPages}
           isPending={isPending}
-          onPrevious={() => updatePage(Math.max(1, page - 1))}
-          onNext={() => updatePage(Math.min(totalPages, page + 1))}
+          onPage={updatePage}
         />
       )}
     </div>
@@ -447,39 +486,68 @@ interface PaginationBarProps {
   page: number;
   totalPages: number;
   isPending: boolean;
-  onPrevious: () => void;
-  onNext: () => void;
+  onPage: (page: number) => void;
 }
 
-function PaginationBar({
-  page,
-  totalPages,
-  isPending,
-  onPrevious,
-  onNext,
-}: PaginationBarProps) {
+function PaginationBar({ page, totalPages, isPending, onPage }: PaginationBarProps) {
+  const safeTotal = Math.max(totalPages, 1);
+  const pages = getVisiblePages(page, safeTotal);
+
   return (
-    <div className="flex items-center justify-center gap-2 py-2">
+    <div className="flex flex-wrap items-center justify-center gap-2 py-2">
       <Button
         variant="outline"
         size="sm"
-        disabled={page === 1 || isPending}
-        onClick={onPrevious}
+        disabled={page <= 1 || isPending}
+        onClick={() => onPage(1)}
+        className="glass border-border"
+      >
+        Primeira
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={page <= 1 || isPending}
+        onClick={() => onPage(page - 1)}
         className="glass border-border"
       >
         Anterior
       </Button>
-      <span className="text-sm text-muted-foreground min-w-18 text-center">
-        {page} / {totalPages}
-      </span>
+      {pages.map((item, index) =>
+        item === "ellipsis" ? (
+          <span key={`ellipsis-${index}`} className="px-1 text-sm text-muted-foreground">
+            …
+          </span>
+        ) : (
+          <Button
+            key={item}
+            variant={item === page ? "default" : "outline"}
+            size="sm"
+            disabled={isPending}
+            onClick={() => onPage(item)}
+            className={cn("min-w-9", item !== page && "glass border-border")}
+          >
+            {item}
+          </Button>
+        )
+      )}
       <Button
         variant="outline"
         size="sm"
-        disabled={page === totalPages || isPending}
-        onClick={onNext}
+        disabled={page >= safeTotal || isPending}
+        onClick={() => onPage(page + 1)}
         className="glass border-border"
       >
         Próxima
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={page >= safeTotal || isPending}
+        onClick={() => onPage(safeTotal)}
+        className="glass border-border"
+      >
+        Última
       </Button>
     </div>
   );

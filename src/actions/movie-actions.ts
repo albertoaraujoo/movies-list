@@ -11,6 +11,7 @@ import {
   deleteMovie,
   drawMovie,
   getMovie,
+  getMovies,
   backfillGenres,
   removeDrawnMovie,
   syncMovieTmdb,
@@ -59,6 +60,8 @@ export async function markWatchedAction(id: string, watched: boolean) {
   revalidatePath("/dashboard");
   revalidatePath("/drawn");
   revalidatePath("/lists");
+  revalidatePath("/activity");
+  revalidatePath("/watched");
   revalidatePath(`/movies/${id}`);
   return movie;
 }
@@ -151,4 +154,11 @@ export async function backfillGenresAction() {
   revalidatePath("/lists");
 
   return { updated: totalUpdated, remaining };
+}
+
+const WATCHED_PAGE_SIZE = 20;
+
+export async function getWatchedMoviesAction(page = 1) {
+  const token = await getToken();
+  return getMovies({ watched: true, page, limit: WATCHED_PAGE_SIZE }, token);
 }

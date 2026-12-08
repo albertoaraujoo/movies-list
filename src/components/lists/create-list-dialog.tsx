@@ -60,7 +60,7 @@ export function CreateListDialog() {
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) reset(); }}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2 glass border-border">
+        <Button variant="outline" className="h-11 w-full justify-center gap-2 glass border-border">
           <Plus className="size-4" />
           Nova Lista
         </Button>

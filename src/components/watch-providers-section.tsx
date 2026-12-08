@@ -72,7 +72,7 @@ export function WatchProvidersSection({ providers: w }: WatchProvidersSectionPro
           Onde assistir no Brasil
         </h2>
         {hasProviders ? (
-          <div className="space-y-4 rounded-2xl glass border border-border p-4">
+          <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0D0E12] p-4">
             <ProviderList title="Streaming" providers={w.flatrate ?? []} />
             <ProviderList title="Aluguel" providers={w.rent ?? []} />
             <ProviderList title="Compra" providers={w.buy ?? []} />

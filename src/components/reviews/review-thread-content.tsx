@@ -80,7 +80,7 @@ export function ReviewThreadContent({ initialThread }: ReviewThreadContentProps)
         Voltar
       </Link>
 
-      <article className="rounded-2xl border border-border bg-surface-raised/50 overflow-hidden">
+      <article className="overflow-hidden rounded-2xl border border-white/10 bg-[#0D0E12]">
         {movie && (
           <div className="flex flex-col sm:flex-row gap-4 p-4 sm:p-5 border-b border-white/8">
             <Link

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -19,6 +19,7 @@ import { removeMovieFromListAction } from "@/actions/list-actions";
 import { markWatchedAction } from "@/actions/movie-actions";
 import { Button } from "@/components/ui/button";
 import { FavoriteStarButton } from "@/components/favorite-star-button";
+import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { getTmdbPosterUrl } from "@/lib/tmdb-images";
 import { buildMovieDetailHref } from "@/lib/grid-url-state";
 import type { Movie } from "@/lib/types";
@@ -59,6 +60,7 @@ export function ListRankedRow({
   returnPath,
 }: ListRankedRowProps) {
   const [isPending, startTransition] = useTransition();
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   function handleToggleWatched() {
     startTransition(async () => {
@@ -90,18 +92,20 @@ export function ListRankedRow({
   const movieHref = buildMovieDetailHref(movie.id, returnPath);
 
   return (
+    <>
     <motion.div
       layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       className={cn(
-        "flex items-center gap-3 sm:gap-4 rounded-2xl border border-border bg-surface-raised/60 p-3 sm:p-4",
+        "flex flex-col gap-3 rounded-2xl border border-border bg-surface-raised/60 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-4",
         "transition-opacity duration-200",
         (isPending || isReordering) && "opacity-60 pointer-events-none"
       )}
       data-slot="list-ranked-row"
     >
+      <div className="flex min-w-0 flex-1 items-start gap-3">
       <div
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-xl font-display text-lg font-bold",
@@ -170,8 +174,9 @@ export function ListRankedRow({
           )}
         </div>
       </div>
+      </div>
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center justify-end gap-1 border-t border-white/6 pt-2 sm:border-0 sm:pt-0">
         <FavoriteStarButton
           movieId={movie.id}
           isFavorite={Boolean(movie.isFavorite)}
@@ -192,7 +197,7 @@ export function ListRankedRow({
         <button
           type="button"
           aria-label={`Remover ${movie.title} da lista`}
-          onClick={handleRemoveFromList}
+          onClick={() => setConfirmRemove(true)}
           disabled={isPending || isReordering}
           className={cn(
             "inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border transition-all duration-200",
@@ -229,5 +234,18 @@ export function ListRankedRow({
         </div>
       </div>
     </motion.div>
+    <ConfirmActionDialog
+      open={confirmRemove}
+      title="Remover da lista?"
+      description={`${movie.title} será removido desta lista. O filme continua na sua biblioteca.`}
+      confirmLabel="Remover"
+      pending={isPending}
+      onOpenChange={setConfirmRemove}
+      onConfirm={() => {
+        setConfirmRemove(false);
+        handleRemoveFromList();
+      }}
+    />
+    </>
   );
 }

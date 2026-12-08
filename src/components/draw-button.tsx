@@ -56,7 +56,7 @@ export function DrawButton({ onDrawn, disabled }: DrawButtonProps) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-6">
+    <div className="flex w-full flex-col items-center gap-3">
       {/* Botão principal */}
       <motion.button
         onClick={startRoulette}
@@ -64,8 +64,8 @@ export function DrawButton({ onDrawn, disabled }: DrawButtonProps) {
         whileHover={{ scale: 1.03 }}
         whileTap={{ scale: 0.97 }}
         className={cn(
-          "relative flex items-center gap-3 px-8 py-4 rounded-2xl",
-          "font-display tracking-[0.12em] uppercase text-lg",
+          "relative flex h-11 w-full items-center justify-center gap-2 rounded-xl px-3",
+          "font-display tracking-[0.08em] uppercase text-sm",
           "bg-cinema-red text-white border border-white/10",
           "shadow-lg shadow-cinema-red/30",
           "transition-all duration-200",
